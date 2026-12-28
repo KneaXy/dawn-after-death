@@ -4,20 +4,39 @@
 
 **Dying at night in a hard modpack should not mean dying again right away.**
 
-When a player dies, the server:
+When a player dies, the world:
 - goes back to dawn of the same day
 - clears rain and thunder
-- switches to Peaceful for about 3 seconds, then restores your difficulty
+- switches to Peaceful for 3 seconds, then restores your difficulty
+
+Works in **single player** and on **servers**. Every part can be changed or turned off.
+
+## Settings
+Edit `config/dawn-after-death.toml`, then restart the game or the server.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enabled` | `true` | Turns the whole mod on or off |
+| `changeTime` | `true` | Changes the time after a death |
+| `timeOfDay` | `0` | Time to set: 0 = dawn, 6000 = noon, 12000 = sunset |
+| `clearRain` | `true` | Stops the rain |
+| `clearThunder` | `true` | Stops the thunder |
+| `changeDifficulty` | `true` | Lowers the difficulty for a short time |
+| `temporaryDifficulty` | `PEACEFUL` | `PEACEFUL`, `EASY` or `NORMAL` |
+| `seconds` | `3` | How long the lower difficulty lasts, from 1 to 3600 |
 
 ## Good to know
-- It affects **the whole server**, not only the player who died. It is made for small groups playing together.
-- Peaceful removes most hostile mobs around players, including ones you may want to keep.
+- It affects **the whole world**, not only the player who died. On a server, it is made for small groups playing together.
+- Peaceful removes most hostile mobs around players, including ones you may want to keep. Use `EASY` or set `changeDifficulty` to `false` to avoid this.
 - Dying gives a real advantage, so it may not suit competitive servers.
-- Your difficulty is restored even if the server stops during those 3 seconds.
+- Your difficulty is restored even if the game or server stops during that time.
 - If you change the difficulty yourself during that time, your choice is kept.
+- Hardcore worlds always stay on Hard.
 
 ## Installation
-Minecraft **1.16.5** with Forge **36.2.42**, on a **dedicated server**. Players do not need it. It does nothing in single player. No settings.
+Minecraft **1.16.5** with Forge **36.2.42**.
+- **Single player:** install it in your game.
+- **Server:** install it on the server only. Players do not need it.
 
 ## Building
 

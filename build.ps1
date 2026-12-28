@@ -4,7 +4,7 @@ param([string]$Libraries = "$env:USERPROFILE\curseforge\minecraft\Install\librar
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-$name = 'Dawn-After-Death-1.2.2-forge-1.16.5.jar'
+$name = 'Dawn-After-Death-1.3.0-forge-1.16.5.jar'
 $forge = 'net\minecraftforge\forge\1.16.5-36.2.42\forge-1.16.5-36.2.42'
 $paths = @(
     "$forge-client.jar"
@@ -12,11 +12,7 @@ $paths = @(
     'net\minecraft\client\1.16.5-20210115.111550\client-1.16.5-20210115.111550-srg.jar'
     'net\minecraftforge\eventbus\4.0.0\eventbus-4.0.0.jar'
     'net\minecraftforge\forgespi\3.2.0\forgespi-3.2.0.jar'
-    'com\mojang\brigadier\1.0.17\brigadier-1.0.17.jar'
-    'com\mojang\authlib\2.1.28\authlib-2.1.28.jar'
-    'it\unimi\dsi\fastutil\8.2.1\fastutil-8.2.1.jar'
-    'com\google\code\gson\gson\2.8.0\gson-2.8.0.jar'
-    'io\netty\netty-all\4.1.25.Final\netty-all-4.1.25.Final.jar'
+    'com\electronwill\night-config\core\3.6.3\core-3.6.3.jar'
     'com\mojang\datafixerupper\4.0.26\datafixerupper-4.0.26.jar'
     'com\google\guava\guava\21.0\guava-21.0.jar'
     'org\apache\commons\commons-lang3\3.8.1\commons-lang3-3.8.1.jar'
