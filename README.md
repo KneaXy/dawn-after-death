@@ -56,7 +56,7 @@ onRespawn = ["effect give @s minecraft:resistance 10 1"]
 - Hardcore worlds always stay on Hard.
 
 ## Installation
-Minecraft **1.16.5** with Forge **36.2.42**.
+Minecraft **1.16.5** with Forge **36.2.42**. The version for Minecraft 1.20.1 (Forge and Fabric) is in the [`1.20.1` branch](https://github.com/KneaXy/dawn-after-death/tree/1.20.1).
 - **Single player:** install it in your game.
 - **Server:** install it on the server only. Players do not need it.
 
