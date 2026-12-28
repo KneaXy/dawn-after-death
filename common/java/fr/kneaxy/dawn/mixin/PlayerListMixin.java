@@ -15,7 +15,7 @@ public abstract class PlayerListMixin {
     private void dawn$respawned(
             ServerPlayer old, boolean keepEverything, CallbackInfoReturnable<ServerPlayer> info) {
         // keepEverything is true when coming back from the End, which is not a death.
-        if (!keepEverything) Dawn.respawned(info.getReturnValue());
+        if (!keepEverything) Dawn.respawned(old, info.getReturnValue());
     }
 
     @Inject(method = "remove", at = @At("HEAD"))

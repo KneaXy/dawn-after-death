@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -25,10 +27,17 @@ import org.apache.logging.log4j.Logger;
 public final class Dawn {
     static final Logger LOG = LogManager.getLogger("Dawn After Death");
 
+    /** A player and the place where their commands run. */
+    private record Place(ServerPlayer player, ServerLevel world, Vec3 position, Vec2 rotation) {
+        static Place of(ServerPlayer player) {
+            return new Place(player, player.serverLevel(), player.position(), player.getRotationVector());
+        }
+    }
+
     private static MinecraftServer server;
     /** For each death of this tick, world time at the start of that day. */
     private static final List<Long> dayStarts = new ArrayList<>();
-    private static final List<ServerPlayer> deaths = new ArrayList<>();
+    private static final List<Place> deaths = new ArrayList<>();
     private static final List<ServerPlayer> respawns = new ArrayList<>();
     /** Difficulty to put back, or null when the timer is not running. */
     private static Difficulty restore;
@@ -103,12 +112,16 @@ public final class Dawn {
         if (server == null || !isReal(player)) return;
         long now = server.overworld().getDayTime();
         dayStarts.add(now - Math.floorMod(now, 24000L));
-        deaths.add(player);
+        deaths.add(Place.of(player));
     }
 
     /** After a death only, not when coming back from the End. */
-    public static void respawned(ServerPlayer player) {
-        if (server != null && isReal(player)) respawns.add(player);
+    public static void respawned(ServerPlayer old, ServerPlayer player) {
+        if (server == null || !isReal(player)) return;
+        // With an instant respawn, the commands of the death may still be waiting. The old player is gone by now.
+        deaths.replaceAll(death ->
+            death.player == old ? new Place(player, death.world, death.position, death.rotation) : death);
+        respawns.add(player);
     }
 
     /** Restores the difficulty right away when the last player leaves. */
@@ -121,12 +134,12 @@ public final class Dawn {
     private static void applyDeaths() {
         if (deaths.isEmpty()) return;
         long dayStart = dayStarts.get(dayStarts.size() - 1);
-        List<ServerPlayer> players = List.copyOf(deaths);
+        List<Place> places = List.copyOf(deaths);
         dayStarts.clear();
         deaths.clear();
         if (!Config.ENABLED.get()) return;
         begin(dayStart);
-        for (ServerPlayer player : players) run(Config.ON_DEATH.get(), player);
+        for (Place place : places) run(Config.ON_DEATH.get(), place);
     }
 
     private static void applyRespawns() {
@@ -138,18 +151,18 @@ public final class Dawn {
             if (Config.CHANGE_DIFFICULTY.get() && Config.PEACE_MODE.get() == Config.PeaceMode.LOCAL) {
                 LocalPeace.start(player, Config.LOCAL_RADIUS.get(), Config.SECONDS.get() * 20);
             }
-            run(Config.ON_RESPAWN.get(), player);
+            run(Config.ON_RESPAWN.get(), Place.of(player));
         }
     }
 
-    /** Runs commands as the player, at their position, with the permissions of the server console. */
-    private static void run(List<String> commands, ServerPlayer player) {
+    /** Runs commands as the player, at this place, with the permissions of the server console. */
+    private static void run(List<String> commands, Place place) {
         for (String command : commands) {
             CommandSourceStack source = server.createCommandSourceStack()
-                .withEntity(player)
-                .withLevel(player.serverLevel())
-                .withPosition(player.position())
-                .withRotation(player.getRotationVector())
+                .withEntity(place.player)
+                .withLevel(place.world)
+                .withPosition(place.position)
+                .withRotation(place.rotation)
                 .withSuppressedOutput(); // no chat or console message for each command
             if (server.getCommands().performPrefixedCommand(source, command) <= 0) {
                 LOG.warn("[Dawn After Death] Command had no effect: {}", command);
