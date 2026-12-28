@@ -9,7 +9,7 @@ When a player dies, the world:
 - clears rain and thunder
 - switches to Peaceful for 3 seconds, then restores your difficulty
 
-Works in **single player** and on **servers**. Every part can be changed or turned off.
+Works in **single player** and on **servers**. Every part can be changed or turned off, and you can add **your own commands**.
 
 ## Settings
 Edit `config/dawn-after-death.toml`, then restart the game or the server.
@@ -21,13 +21,35 @@ Edit `config/dawn-after-death.toml`, then restart the game or the server.
 | `timeOfDay` | `0` | Time to set: 0 = dawn, 6000 = noon, 12000 = sunset |
 | `clearRain` | `true` | Stops the rain |
 | `clearThunder` | `true` | Stops the thunder |
-| `changeDifficulty` | `true` | Lowers the difficulty for a short time |
-| `temporaryDifficulty` | `PEACEFUL` | `PEACEFUL`, `EASY` or `NORMAL` |
-| `seconds` | `3` | How long the lower difficulty lasts, from 1 to 3600 |
+| `changeDifficulty` | `true` | Gives a short time of peace |
+| `peaceMode` | `WORLD` | `WORLD`: for everyone. `LOCAL`: only around the place where the player respawns |
+| `seconds` | `3` | How long it lasts, from 1 to 3600 |
+| `temporaryDifficulty` | `PEACEFUL` | `WORLD` only: `PEACEFUL`, `EASY` or `NORMAL` |
+| `localRadius` | `48` | `LOCAL` only: distance in blocks, from 1 to 128 |
+| `neverRemove` | empty | `LOCAL` only: monsters to keep, such as `"somemod:*"` |
+| `onDeath` | empty | Commands to run when a player dies |
+| `onRespawn` | empty | Commands to run when the player respawns |
+
+## Local peace
+With `peaceMode = "LOCAL"`, the difficulty does not change. Monsters around the respawn place are removed, and new ones cannot appear there until the time is over.
+
+Bosses, named monsters, tamed creatures and monsters that cannot despawn are kept.
+
+## Your own commands
+```toml
+[commands]
+onDeath = ["say Someone died!", "function mypack:death"]
+onRespawn = ["effect give @s minecraft:resistance 10 1"]
+```
+- `@s` is the player, and `~ ~ ~` is their position.
+- Use `function` to run a full script from a datapack.
+- Commands have full server permissions, so only let people you trust edit this file.
+- If a command does nothing or has a mistake, the reason is written in the log.
 
 ## Good to know
-- It affects **the whole world**, not only the player who died. On a server, it is made for small groups playing together.
-- Peaceful removes most hostile mobs around players, including ones you may want to keep. Use `EASY` or set `changeDifficulty` to `false` to avoid this.
+- Time, weather and the `WORLD` mode affect **everyone**, not only the player who died. On a larger server, use `LOCAL` and turn off the time and weather changes.
+- In `WORLD` mode, Peaceful removes most hostile mobs around players, including ones you may want to keep. Use `LOCAL` or `EASY` to avoid this.
+- In `LOCAL` mode, monsters summoned nearby by your own commands are removed too, unless they have a name.
 - Dying gives a real advantage, so it may not suit competitive servers.
 - Your difficulty is restored even if the game or server stops during that time.
 - If you change the difficulty yourself during that time, your choice is kept.

@@ -6,7 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.Commands;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
@@ -18,7 +22,9 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ExtensionPoint;
@@ -32,6 +38,7 @@ import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * After a player dies: back to dawn of the same day, clear weather, and a short time in Peaceful.
+ * Server owners can also run their own commands.
  * Works in single player and on servers. Every part can be changed or turned off in the config file.
  *
  * <p>Names such as func_241755_D_ are SRG names, the ones Minecraft 1.16.5 uses when running with Forge.
@@ -47,6 +54,13 @@ public final class Dawn {
     static final ForgeConfigSpec.BooleanValue CHANGE_DIFFICULTY;
     static final ForgeConfigSpec.EnumValue<Difficulty> TEMPORARY_DIFFICULTY;
     static final ForgeConfigSpec.IntValue SECONDS;
+    static final ForgeConfigSpec.EnumValue<PeaceMode> PEACE_MODE;
+    static final ForgeConfigSpec.IntValue LOCAL_RADIUS;
+    static final ForgeConfigSpec.ConfigValue<List<? extends String>> NEVER_REMOVE;
+    static final ForgeConfigSpec.ConfigValue<List<? extends String>> ON_DEATH;
+    static final ForgeConfigSpec.ConfigValue<List<? extends String>> ON_RESPAWN;
+
+    enum PeaceMode { WORLD, LOCAL }
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -76,20 +90,53 @@ public final class Dawn {
 
         builder.push("difficulty");
         CHANGE_DIFFICULTY = builder
-            .comment("Lowers the difficulty for a short time after a player dies, then restores it.")
+            .comment("Gives a short time of peace after a player dies. See peaceMode.")
             .define("changeDifficulty", true);
         TEMPORARY_DIFFICULTY = builder
             .comment(
-                "Difficulty used during that time. It is never raised: nothing changes if the world is already as easy.",
+                "WORLD mode only. Difficulty used during that time. It is never raised: nothing changes if the world is already as easy.",
                 "Only PEACEFUL removes monsters.")
             .defineEnum(
                 "temporaryDifficulty", Difficulty.PEACEFUL, Difficulty.PEACEFUL, Difficulty.EASY, Difficulty.NORMAL);
         SECONDS = builder
-            .comment("How long it lasts, in seconds.")
+            .comment("How long it lasts, in seconds. Counted from the death in WORLD mode, from the respawn in LOCAL mode.")
             .defineInRange("seconds", 3, 1, 3600);
+        PEACE_MODE = builder
+            .comment(
+                "WORLD: lowers the difficulty of the whole world, for everyone.",
+                "LOCAL: keeps the difficulty, and removes monsters only around the place where the player respawns.",
+                "LOCAL never removes bosses, named monsters, tamed creatures or monsters that cannot despawn.")
+            .defineEnum("peaceMode", PeaceMode.WORLD);
+        LOCAL_RADIUS = builder
+            .comment("LOCAL mode only. Distance around the respawn place, in blocks.")
+            .defineInRange("localRadius", 48, 1, 128);
+        NEVER_REMOVE = builder
+            .comment(
+                "LOCAL mode only. Monsters that are never removed, written as \"mod:monster\". * replaces any text.",
+                "Example: [\"minecraft:enderman\", \"somemod:*\"]")
+            .defineList("neverRemove", Collections.emptyList(), Dawn::isText);
+        builder.pop();
+
+        builder.push("commands");
+        ON_DEATH = builder
+            .comment(
+                "Commands to run when a player dies, in order, with full server permissions.",
+                "@s is the player, and ~ ~ ~ is where they died.",
+                "Example: [\"title @a actionbar {\\\"selector\\\":\\\"@s\\\"}\", \"function mypack:death\"]")
+            .defineList("onDeath", Collections.emptyList(), Dawn::isText);
+        ON_RESPAWN = builder
+            .comment(
+                "Commands to run when the player respawns. ~ ~ ~ is where they respawn.",
+                "Example: [\"effect give @s minecraft:resistance 10 1\"]")
+            .defineList("onRespawn", Collections.emptyList(), Dawn::isText);
         builder.pop();
         SPEC = builder.build();
     }
+
+    private static boolean isText(Object value) {
+        return value instanceof String && !((String) value).trim().isEmpty();
+    }
+
     private static final class Death {
         final LivingDeathEvent event;
         /** World time at the start of the day the player died in. */
@@ -110,6 +157,8 @@ public final class Dawn {
     /** File that remembers the difficulty if the server stops before it is restored. */
     private Path marker;
     private int remaining;
+    private final List<ServerPlayerEntity> respawns = new ArrayList<>();
+    private final LocalPeace localPeace = new LocalPeace();
 
     public Dawn() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC, "dawn-after-death.toml");
@@ -135,6 +184,8 @@ public final class Dawn {
         restore = null;
         remaining = 0;
         deaths.clear();
+        respawns.clear();
+        localPeace.clear();
         marker = server.func_240776_a_(FolderName.field_237253_i_).resolve("kneaxy-dawn.restore");
         if (Files.isRegularFile(marker)) {
             try {
@@ -164,6 +215,49 @@ public final class Dawn {
         deaths.add(new Death(event, server.func_241755_D_().func_72820_D()));
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        // Coming back from the End is not a death.
+        if (server == null
+            || event.isEndConquered()
+            || !(event.getPlayer() instanceof ServerPlayerEntity)
+            || event.getPlayer() instanceof FakePlayer
+            || event.getPlayer().func_184102_h() != server) {
+            return;
+        }
+        respawns.add((ServerPlayerEntity) event.getPlayer());
+    }
+
+    private void applyRespawns() {
+        if (respawns.isEmpty()) return;
+        List<ServerPlayerEntity> players = new ArrayList<>(respawns);
+        respawns.clear();
+        if (!ENABLED.get()) return;
+        for (ServerPlayerEntity player : players) {
+            if (CHANGE_DIFFICULTY.get() && PEACE_MODE.get() == PeaceMode.LOCAL) {
+                localPeace.start(player, LOCAL_RADIUS.get(), SECONDS.get() * 20);
+            }
+            run(ON_RESPAWN.get(), player);
+        }
+    }
+
+    /** Runs commands as the player, at their position, with the permissions of the server console. */
+    private void run(List<? extends String> commands, ServerPlayerEntity player) {
+        for (String command : commands) {
+            CommandSource source = server.func_195573_aM()
+                .func_197024_a(player)
+                .func_201003_a(player.func_71121_q())
+                .func_201009_a(player.func_213303_ch())
+                .func_201007_a(player.func_189653_aC())
+                .func_197031_a(); // no chat or console message for each command
+            if (server.func_195571_aL().func_197059_a(source, command) > 0) continue;
+            String text = command.startsWith("/") ? command.substring(1) : command;
+            CommandSyntaxException error =
+                Commands.func_227481_a_(server.func_195571_aL().func_197054_a().parse(text, source));
+            log("Command had no effect: " + command + (error == null ? "" : " (" + error.getMessage() + ")"));
+        }
+    }
+
     private void begin(long dayStart) {
         if (!ENABLED.get()) return;
         ServerWorld world = server.func_241755_D_();
@@ -174,7 +268,7 @@ public final class Dawn {
         clearWeather((IServerWorldInfo) world.func_72912_H());
         log("Death: DayTime=" + world.func_72820_D() + ", rain=" + world.func_72912_H().func_76059_o()
             + ", thunder=" + world.func_72912_H().func_76061_m());
-        if (CHANGE_DIFFICULTY.get()) lowerDifficulty();
+        if (CHANGE_DIFFICULTY.get() && PEACE_MODE.get() == PeaceMode.WORLD) lowerDifficulty();
     }
 
     private static void clearWeather(IServerWorldInfo info) {
@@ -244,11 +338,17 @@ public final class Dawn {
     private void applyDeaths() {
         if (deaths.isEmpty()) return;
         Long target = null;
+        List<ServerPlayerEntity> players = new ArrayList<>();
         for (Death death : deaths) {
-            if (!death.event.isCanceled()) target = death.dayStart;
+            if (death.event.isCanceled()) continue;
+            target = death.dayStart;
+            players.add((ServerPlayerEntity) death.event.getEntityLiving());
         }
         deaths.clear();
-        if (target != null) begin(target);
+        if (target == null) return;
+        begin(target);
+        if (!ENABLED.get()) return;
+        for (ServerPlayerEntity player : players) run(ON_DEATH.get(), player);
     }
 
     @SubscribeEvent
@@ -256,6 +356,16 @@ public final class Dawn {
         if (server == null || e.phase != TickEvent.Phase.END) return;
         if (restore != null && (current() != temporary || --remaining <= 0)) finish();
         applyDeaths();
+        applyRespawns();
+        localPeace.tick();
+    }
+
+    /** No new monster near a player who just respawned. */
+    @SubscribeEvent
+    public void onSpawn(LivingSpawnEvent.CheckSpawn e) {
+        if (localPeace.covers(e.getEntityLiving(), e.getWorld(), e.getX(), e.getY(), e.getZ())) {
+            e.setResult(Event.Result.DENY);
+        }
     }
 
     /** Restores the difficulty right away when the last player leaves. */
@@ -274,6 +384,8 @@ public final class Dawn {
             finish();
             server = null;
             deaths.clear();
+            respawns.clear();
+            localPeace.clear();
         }
     }
 }
