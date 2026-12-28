@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 for Minecraft 1.20.1 (not released yet)
+
+- Works on Forge and Fabric, with the same settings as the 1.16.5 version.
+- The config file is read again while the game is running.
+
 ## 1.4.0
 
 - New `LOCAL` mode: peace only around the place where the player respawns, without changing the difficulty.

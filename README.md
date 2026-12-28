@@ -12,7 +12,7 @@ When a player dies, the world:
 Works in **single player** and on **servers**. Every part can be changed or turned off, and you can add **your own commands**.
 
 ## Settings
-Edit `config/dawn-after-death.toml`, then restart the game or the server.
+Edit `config/dawn-after-death.toml`. Changes are used a few seconds after you save the file, no restart needed. A missing or wrong setting uses its default value.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -56,25 +56,29 @@ onRespawn = ["effect give @s minecraft:resistance 10 1"]
 - Hardcore worlds always stay on Hard.
 
 ## Installation
-Minecraft **1.16.5** with Forge **36.2.42**.
+Minecraft **1.20.1**, with **Forge 47** or **Fabric** (Fabric API is not needed). Each one has its own file.
 - **Single player:** install it in your game.
 - **Server:** install it on the server only. Players do not need it.
 
 ## Building
 
-The project does not use Gradle. On Windows, with PowerShell 7, a JDK (9 to 25) and Forge 1.16.5-36.2.42 already installed and started once:
+The project does not use Gradle. On Windows, you need PowerShell 7, a JDK (17 to 25), and Minecraft 1.20.1 installed and started once with both Forge 47.4.10 and Fabric:
 
 ```powershell
 ./build.ps1
 ```
 
-If your game is not in the default CurseForge folder, add `-Libraries "path\to\libraries"`. The file is created in `build`.
+If your game is not in the default CurseForge folder, add `-Install "path\to\Install"`. The two files are created in `build`.
 
-The code uses SRG names such as `func_241755_D_`, because it is compiled directly against the installed game.
+- `common`: the whole mod, written with Mojang's official names.
+- `forge` and `fabric`: only what each loader needs to find the mod.
+- `tools`: converts the names for each loader.
+
+The 1.16.5 version is in the `main` branch.
 
 ## Reporting a bug
 
-Open an issue with your Forge version, your mod list and the `logs/latest.log` file. Remove any private information from the log first.
+Open an issue with your Forge or Fabric version, your mod list and the `logs/latest.log` file. Remove any private information from the log first.
 
 ## License
 

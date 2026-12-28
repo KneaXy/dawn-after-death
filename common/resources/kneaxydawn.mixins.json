@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.5","package":"fr.kneaxy.dawn.mixin","compatibilityLevel":"JAVA_17","mixins":["PlayerListMixin","ServerMixin","ServerPlayerMixin","SpawnPlacementsMixin"],"injectors":{"defaultRequire":1}}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "kneaxydawn",
+  "version": "1.4.0",
+  "name": "Dawn After Death",
+  "description": "After a player dies, resets the day to dawn, clears the weather and switches to Peaceful for 3 seconds. Everything can be changed in config/dawn-after-death.toml.",
+  "authors": ["KneaXy"],
+  "license": "LicenseRef-KneaXy-Mod-License-1.0",
+  "environment": "*",
+  "mixins": ["kneaxydawn.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}
