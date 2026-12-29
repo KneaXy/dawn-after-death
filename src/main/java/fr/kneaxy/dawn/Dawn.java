@@ -13,6 +13,8 @@ import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.vector.Vector2f;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.storage.FolderName;
@@ -141,9 +143,18 @@ public final class Dawn {
         final LivingDeathEvent event;
         /** World time at the start of the day the player died in. */
         final long dayStart;
+        /** Where the player died. Commands run there, even if the player is already back. */
+        final ServerWorld world;
+        final Vector3d position;
+        final Vector2f rotation;
+        ServerPlayerEntity player;
 
         Death(LivingDeathEvent event, long now) {
             this.event = event;
+            this.player = (ServerPlayerEntity) event.getEntityLiving();
+            this.world = player.func_71121_q();
+            this.position = player.func_213303_ch();
+            this.rotation = player.func_189653_aC();
             this.dayStart = now - Math.floorMod(now, 24000L);
         }
     }
@@ -225,7 +236,12 @@ public final class Dawn {
             || event.getPlayer().func_184102_h() != server) {
             return;
         }
-        respawns.add((ServerPlayerEntity) event.getPlayer());
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        // With an instant respawn, the commands of the death may still be waiting. The old player is gone by now.
+        for (Death death : deaths) {
+            if (death.player.func_110124_au().equals(player.func_110124_au())) death.player = player;
+        }
+        respawns.add(player);
     }
 
     private void applyRespawns() {
@@ -237,18 +253,19 @@ public final class Dawn {
             if (CHANGE_DIFFICULTY.get() && PEACE_MODE.get() == PeaceMode.LOCAL) {
                 localPeace.start(player, LOCAL_RADIUS.get(), SECONDS.get() * 20);
             }
-            run(ON_RESPAWN.get(), player);
+            run(ON_RESPAWN.get(), player, player.func_71121_q(), player.func_213303_ch(), player.func_189653_aC());
         }
     }
 
-    /** Runs commands as the player, at their position, with the permissions of the server console. */
-    private void run(List<? extends String> commands, ServerPlayerEntity player) {
+    /** Runs commands as the player, at this place, with the permissions of the server console. */
+    private void run(
+        List<? extends String> commands, ServerPlayerEntity player, ServerWorld world, Vector3d position, Vector2f rotation) {
         for (String command : commands) {
             CommandSource source = server.func_195573_aM()
                 .func_197024_a(player)
-                .func_201003_a(player.func_71121_q())
-                .func_201009_a(player.func_213303_ch())
-                .func_201007_a(player.func_189653_aC())
+                .func_201003_a(world)
+                .func_201009_a(position)
+                .func_201007_a(rotation)
                 .func_197031_a(); // no chat or console message for each command
             if (server.func_195571_aL().func_197059_a(source, command) > 0) continue;
             String text = command.startsWith("/") ? command.substring(1) : command;
@@ -338,17 +355,19 @@ public final class Dawn {
     private void applyDeaths() {
         if (deaths.isEmpty()) return;
         Long target = null;
-        List<ServerPlayerEntity> players = new ArrayList<>();
+        List<Death> confirmed = new ArrayList<>();
         for (Death death : deaths) {
             if (death.event.isCanceled()) continue;
             target = death.dayStart;
-            players.add((ServerPlayerEntity) death.event.getEntityLiving());
+            confirmed.add(death);
         }
         deaths.clear();
         if (target == null) return;
         begin(target);
         if (!ENABLED.get()) return;
-        for (ServerPlayerEntity player : players) run(ON_DEATH.get(), player);
+        for (Death death : confirmed) {
+            run(ON_DEATH.get(), death.player, death.world, death.position, death.rotation);
+        }
     }
 
     @SubscribeEvent

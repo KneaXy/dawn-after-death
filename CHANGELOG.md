@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed: with an instant respawn, `onDeath` commands could run on the player's old body and have no effect.
+
 ## 1.4.0
 
 - New `LOCAL` mode: peace only around the place where the player respawns, without changing the difficulty.

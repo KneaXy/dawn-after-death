@@ -4,7 +4,7 @@ param([string]$Libraries = "$env:USERPROFILE\curseforge\minecraft\Install\librar
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-$name = 'Dawn-After-Death-1.4.0-forge-1.16.5.jar'
+$name = 'Dawn-After-Death-1.4.1-forge-1.16.5.jar'
 $forge = 'net\minecraftforge\forge\1.16.5-36.2.42\forge-1.16.5-36.2.42'
 $paths = @(
     "$forge-client.jar"
