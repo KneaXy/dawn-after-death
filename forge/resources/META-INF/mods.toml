@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="KneaXy Mod License 1.0 (LICENSE_kneaxydawn.txt)"
 [[mods]]
 modId="kneaxydawn"
-version="1.4.0"
+version="1.4.1"
 displayName="Dawn After Death"
 # Players and servers can connect whether or not the other side has the mod.
 displayTest="IGNORE_ALL_VERSION"

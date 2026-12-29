@@ -4,7 +4,7 @@ param([string]$Install = "$env:USERPROFILE\curseforge\minecraft\Install")
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-$version = '1.4.0'
+$version = '1.4.1'
 $libraries = "$Install\libraries"
 $game = "$Install\versions\1.20.1\1.20.1.jar"
 $official = "$libraries\net\minecraft\client\1.20.1-20230612.114412\client-1.20.1-20230612.114412-mappings.txt"

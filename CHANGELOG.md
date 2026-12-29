@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.4.0 for Minecraft 1.20.1
+## 1.4.1 for Minecraft 1.20.1
 
 - Works on Forge and Fabric, with the same settings as the 1.16.5 version.
 - The config file is read again while the game is running.
+- Includes the `onDeath` fix from version 1.4.1 for Minecraft 1.16.5.
 
 ## 1.4.0
 
