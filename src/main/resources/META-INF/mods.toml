@@ -3,7 +3,7 @@ loaderVersion="[36,37)"
 license="KneaXy Mod License 1.0 (LICENSE_kneaxydawn.txt)"
 [[mods]]
 modId="kneaxydawn"
-version="1.4.1"
+version="1.4.2"
 displayName="Dawn After Death"
 description='''After a player dies, resets the day to dawn, clears the weather and switches to Peaceful for 3 seconds. Everything can be changed in config/dawn-after-death.toml.'''
 [[dependencies.kneaxydawn]]

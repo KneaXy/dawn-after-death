@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+- Fixed: the local mode could remove monsters that the game would not make disappear on its own, such as shulkers and zombie villagers being cured. They are now kept, including those added by other mods.
+- The local mode now also keeps monsters that another mod prevents from disappearing, such as Piglin Prisoners from Bygone Nether.
+
 ## 1.4.1
 
 - Fixed: with an instant respawn, `onDeath` commands could run on the player's old body and have no effect.

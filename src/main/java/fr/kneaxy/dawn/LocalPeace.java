@@ -12,6 +12,8 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.IWorld;
 import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.eventbus.api.Event;
 
 /** Keeps monsters away from the places where players just respawned, without changing the difficulty. */
 final class LocalPeace {
@@ -76,7 +78,10 @@ final class LocalPeace {
             && !mob.func_145818_k_() // has a custom name
             && !mob.func_104002_bU() // marked as persistent
             && !mob.func_213392_I() // cannot despawn right now
+            && mob.func_213397_c(Double.MAX_VALUE) // false if the game would not remove it now, however far the players are
             && !isListed(mob)
+            // Another mod can refuse. The game asks the same question on every tick.
+            && ForgeEventFactory.canEntityDespawn(mob) != Event.Result.DENY
             && !isOwned(mob);
     }
 
