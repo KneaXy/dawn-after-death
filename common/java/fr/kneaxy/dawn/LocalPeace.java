@@ -2,6 +2,7 @@ package fr.kneaxy.dawn;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.AABB;
 
@@ -30,6 +32,9 @@ public final class LocalPeace {
 
     // Spawn checks can also come from world generation threads.
     private static final List<Zone> ZONES = new CopyOnWriteArrayList<>();
+
+    /** False if another mod does not want the game to remove this monster. Only Forge has a common way to ask. */
+    public static BiPredicate<Mob, ServerLevel> allowed = (mob, world) -> true;
 
     private LocalPeace() {}
 
@@ -68,17 +73,21 @@ public final class LocalPeace {
 
     private static void clean(Zone zone) {
         for (Mob mob : zone.world.getEntitiesOfClass(Mob.class, zone.box)) {
-            if (canRemove(mob)) mob.discard();
+            if (canRemove(mob, zone.world)) mob.discard();
         }
     }
 
-    private static boolean canRemove(Mob mob) {
+    private static boolean canRemove(Mob mob, ServerLevel world) {
         return (mob instanceof Enemy || mob.getType().getCategory() == MobCategory.MONSTER)
             && mob.canChangeDimensions() // false for bosses
             && !mob.hasCustomName()
             && !mob.isPersistenceRequired()
             && !mob.requiresCustomPersistence() // cannot despawn right now
+            // False if the game would not remove it now, however far the players are.
+            // It is always false for wardens, which are not permanent: they leave by digging into the ground.
+            && (mob instanceof Warden || mob.removeWhenFarAway(Double.MAX_VALUE))
             && !isListed(mob.getType())
+            && allowed.test(mob, world)
             && !isOwned(mob);
     }
 

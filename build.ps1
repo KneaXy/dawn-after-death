@@ -4,7 +4,7 @@ param([string]$Install = "$env:USERPROFILE\curseforge\minecraft\Install")
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-$version = '1.4.1'
+$version = '1.4.2'
 $libraries = "$Install\libraries"
 $game = "$Install\versions\1.20.1\1.20.1.jar"
 $official = "$libraries\net\minecraft\client\1.20.1-20230612.114412\client-1.20.1-20230612.114412-mappings.txt"
@@ -15,6 +15,8 @@ $tools += 'asm', 'asm-commons', 'asm-tree', 'asm-util', 'asm-analysis' | ForEach
 $api = @(
     "$libraries\net\fabricmc\sponge-mixin\0.15.4+mixin.0.8.7\sponge-mixin-0.15.4+mixin.0.8.7.jar"
     "$libraries\net\minecraftforge\javafmllanguage\1.20.1-47.4.10\javafmllanguage-1.20.1-47.4.10.jar"
+    "$libraries\net\minecraftforge\forge\1.20.1-47.4.10\forge-1.20.1-47.4.10-universal.jar"
+    "$libraries\net\minecraftforge\eventbus\6.0.5\eventbus-6.0.5.jar"
 )
 $missing = @($game, $official, $srg, $intermediary) + $tools + $api | Where-Object { !(Test-Path -LiteralPath $_) }
 if ($missing) { throw "Missing files. Start Forge 47.4.10 and Fabric for Minecraft 1.20.1 once, or use -Install:`n$($missing -join "`n")" }
@@ -39,7 +41,7 @@ if (!(Test-Path $named)) {
     Move-Item "$cache\partial.jar" $named
 }
 
-$classpath = @($named) + $api
+$classpath = @('build\classes\common', $named) + $api
 foreach ($library in (Get-Content "$Install\versions\1.20.1\1.20.1.json" -Raw | ConvertFrom-Json).libraries) {
     $path = "$libraries\$($library.downloads.artifact.path)"
     if (Test-Path -LiteralPath $path -PathType Leaf) { $classpath += $path }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 for Minecraft 1.20.1
+
+- Fixed: the local mode could remove monsters that the game would not make disappear on its own, such as shulkers and zombie villagers being cured. They are now kept, including those added by other mods. Wardens are still removed.
+- Forge: the local mode now also keeps monsters that another mod prevents from disappearing.
+
 ## 1.4.1 for Minecraft 1.20.1
 
 - Works on Forge and Fabric, with the same settings as the 1.16.5 version.

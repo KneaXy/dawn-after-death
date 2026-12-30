@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "kneaxydawn",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "name": "Dawn After Death",
   "description": "After a player dies, resets the day to dawn, clears the weather and switches to Peaceful for 3 seconds. Everything can be changed in config/dawn-after-death.toml.",
   "authors": ["KneaXy"],
